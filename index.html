@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Brand Audit — Sleepy Owl Coffee</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --cream:#f5ede0;--warm:#e8d5bc;--amber:#c8772a;--amber-light:#e8973a;
+  --ink:#1a1228;--ink2:#2d2040;--muted:#7a6a5a;--bg:#faf6f0;
+  --red:#c0392b;--card-bg:#fff8f0;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:300;line-height:1.7;overflow-x:hidden;cursor:none}
+
+/* CUSTOM CURSOR */
+.cursor{position:fixed;width:12px;height:12px;background:var(--amber);border-radius:50%;pointer-events:none;z-index:9999;transition:transform 0.15s ease,opacity 0.3s;mix-blend-mode:multiply}
+.cursor-ring{position:fixed;width:36px;height:36px;border:1.5px solid var(--amber);border-radius:50%;pointer-events:none;z-index:9998;transition:transform 0.08s ease,width 0.3s,height 0.3s,opacity 0.3s;opacity:0.5}
+.cursor.hover{transform:scale(2.5);opacity:0.7}
+.cursor-ring.hover{width:48px;height:48px;opacity:0.3}
+
+/* NOISE OVERLAY */
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:1000;opacity:0.4}
+
+/* PROGRESS BAR */
+.progress-bar{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--amber),var(--amber-light));z-index:500;transition:width 0.1s linear;width:0%}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:400;padding:1.5rem 3rem;display:flex;justify-content:space-between;align-items:center;transition:background 0.4s,backdrop-filter 0.4s}
+nav.scrolled{background:rgba(26,18,40,0.92);backdrop-filter:blur(12px)}
+.nav-logo{font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:0.2em;color:var(--amber);text-transform:uppercase}
+.nav-links{display:flex;gap:2rem}
+.nav-links a{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.15em;color:rgba(245,237,224,0.5);text-decoration:none;text-transform:uppercase;transition:color 0.3s}
+.nav-links a:hover{color:var(--amber)}
+
+/* HERO */
+.hero{min-height:100vh;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:4rem 2rem}
+
+/* Animated bg orbs */
+.orb{position:absolute;border-radius:50%;filter:blur(80px);animation:drift 8s ease-in-out infinite}
+.orb1{width:500px;height:500px;background:radial-gradient(circle,rgba(200,119,42,0.12),transparent 70%);top:20%;left:30%;animation-delay:0s}
+.orb2{width:300px;height:300px;background:radial-gradient(circle,rgba(192,57,43,0.06),transparent 70%);top:60%;right:20%;animation-delay:-3s}
+.orb3{width:400px;height:400px;background:radial-gradient(circle,rgba(200,119,42,0.07),transparent 70%);bottom:10%;left:10%;animation-delay:-5s}
+
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-20px) scale(1.05)}66%{transform:translate(-20px,25px) scale(0.95)}}
+
+/* Floating particles */
+.particles{position:absolute;inset:0;overflow:hidden}
+.particle{position:absolute;width:2px;height:2px;background:var(--amber);border-radius:50%;opacity:0;animation:float linear infinite}
+@keyframes float{0%{transform:translateY(100vh) translateX(0);opacity:0}10%{opacity:0.6}90%{opacity:0.3}100%{transform:translateY(-100px) translateX(60px);opacity:0}}
+
+.hero-eyebrow{font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:0.35em;color:var(--amber);text-transform:uppercase;margin-bottom:2.5rem;opacity:0;animation:fadeUp 1s ease forwards 0.3s;position:relative;z-index:2}
+
+/* OWL WRAP */
+.hero-owl-wrap{position:relative;margin-bottom:2.5rem;opacity:0;animation:fadeUp 1s ease forwards 0.5s;z-index:2}
+.hero-owl-wrap svg{width:140px;height:140px;filter:drop-shadow(0 0 30px rgba(200,119,42,0.3))}
+.owl-ring{position:absolute;inset:-20px;border:1px solid rgba(200,119,42,0.2);border-radius:50%;animation:spin 12s linear infinite}
+.owl-ring2{position:absolute;inset:-40px;border:1px dashed rgba(200,119,42,0.1);border-radius:50%;animation:spin 20s linear infinite reverse}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* OWL EYE PUPILS — controlled via JS transform */
+#owl-pupil-left,
+#owl-pupil-right{
+  transition: transform 0.08s cubic-bezier(0.25,0.46,0.45,0.94);
+  will-change: transform;
+}
+
+.hero-title{font-family:'Playfair Display',serif;font-size:clamp(2.4rem,5.5vw,4.5rem);color:var(--cream);text-align:center;line-height:1.1;max-width:780px;opacity:0;animation:fadeUp 1s ease forwards 0.7s;position:relative;z-index:2}
+.hero-title em{color:var(--amber);font-style:italic}
+.hero-title .word{display:inline-block;transition:color 0.3s}
+.hero-title .word:hover{color:var(--amber)}
+
+.hero-sub{font-size:0.9rem;color:rgba(122,106,90,0.8);margin-top:1.5rem;letter-spacing:0.08em;opacity:0;animation:fadeUp 1s ease forwards 0.9s;position:relative;z-index:2}
+
+.hero-cta{margin-top:3rem;display:flex;gap:1rem;opacity:0;animation:fadeUp 1s ease forwards 1.1s;position:relative;z-index:2}
+.btn{font-family:'DM Mono',monospace;font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;padding:0.9rem 2rem;text-decoration:none;transition:all 0.3s;display:inline-block}
+.btn-primary{background:var(--amber);color:var(--ink);position:relative;overflow:hidden}
+.btn-primary::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,0);transition:background 0.3s}
+.btn-primary:hover::after{background:rgba(255,255,255,0.15)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(200,119,42,0.4)}
+.btn-secondary{border:1px solid rgba(200,119,42,0.4);color:var(--amber)}
+.btn-secondary:hover{border-color:var(--amber);background:rgba(200,119,42,0.08);transform:translateY(-2px)}
+
+.hero-stats{position:absolute;bottom:3rem;left:0;right:0;display:flex;justify-content:center;gap:4rem;z-index:2;opacity:0;animation:fadeUp 1s ease forwards 1.3s}
+.stat{text-align:center}
+.stat-num{font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--amber);display:block}
+.stat-label{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--muted);text-transform:uppercase}
+
+.scroll-indicator{position:absolute;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:0.5rem;z-index:2;opacity:0;animation:fadeUp 1s ease forwards 1.5s}
+.scroll-line{width:1px;height:40px;background:linear-gradient(to bottom,transparent,var(--amber));animation:scrollPulse 2s ease-in-out infinite}
+@keyframes scrollPulse{0%,100%{opacity:0.3;transform:scaleY(0.5);transform-origin:top}50%{opacity:1;transform:scaleY(1)}}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+/* REVEAL ON SCROLL */
+.reveal{opacity:0;transform:translateY(40px);transition:opacity 0.8s ease,transform 0.8s ease}
+.reveal.active{opacity:1;transform:translateY(0)}
+.reveal-left{opacity:0;transform:translateX(-40px);transition:opacity 0.8s ease,transform 0.8s ease}
+.reveal-left.active{opacity:1;transform:translateX(0)}
+.reveal-right{opacity:0;transform:translateX(40px);transition:opacity 0.8s ease,transform 0.8s ease}
+.reveal-right.active{opacity:1;transform:translateX(0)}
+
+/* SECTION COMMONS */
+.section{max-width:960px;margin:0 auto;padding:7rem 2rem}
+.section-label{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.35em;color:var(--amber);text-transform:uppercase;margin-bottom:1rem;display:flex;align-items:center;gap:0.75rem}
+.section-label::before{content:'';display:inline-block;width:24px;height:1px;background:var(--amber)}
+.section-title{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,3.5vw,2.8rem);color:var(--ink);line-height:1.2;margin-bottom:2rem}
+
+/* PROBLEM BAND */
+.problem-band{background:var(--ink);padding:6rem 2rem;position:relative;overflow:hidden}
+.problem-band::before{content:'THE PROBLEM';position:absolute;font-family:'Playfair Display',serif;font-size:clamp(5rem,12vw,12rem);font-weight:700;color:rgba(200,119,42,0.04);top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none}
+.problem-inner{max-width:960px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+.problem-quote{font-family:'Playfair Display',serif;font-size:clamp(1.2rem,2.2vw,1.7rem);color:var(--cream);line-height:1.5;font-style:italic;border-left:3px solid var(--amber);padding-left:2rem}
+.problem-points{display:flex;flex-direction:column;gap:1.5rem}
+.problem-point{display:flex;gap:1rem;align-items:flex-start}
+.point-dot{width:8px;height:8px;background:var(--amber);border-radius:50%;flex-shrink:0;margin-top:0.6rem}
+.point-text{font-size:0.9rem;color:rgba(245,237,224,0.6);line-height:1.6}
+.point-text strong{color:var(--cream);font-weight:500}
+
+/* WORKFLOW */
+.workflow-section{background:var(--bg);padding:7rem 0}
+.workflow-inner{max-width:960px;margin:0 auto;padding:0 2rem}
+.workflow-steps{margin-top:4rem;position:relative}
+.workflow-steps::before{content:'';position:absolute;left:39px;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,var(--warm),var(--amber),var(--warm),transparent)}
+
+.wstep{display:grid;grid-template-columns:80px 1fr;gap:2rem;margin-bottom:1rem;cursor:pointer}
+.wstep-num{width:80px;height:80px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--amber);border:1.5px solid var(--warm);background:var(--bg);position:relative;z-index:2;transition:all 0.4s;flex-shrink:0}
+.wstep:hover .wstep-num,.wstep.active .wstep-num{background:var(--amber);color:var(--ink);border-color:var(--amber);box-shadow:0 0 30px rgba(200,119,42,0.4)}
+.wstep-body{background:var(--card-bg);border:1px solid var(--warm);padding:2rem;transition:all 0.4s;margin-bottom:1.5rem}
+.wstep:hover .wstep-body,.wstep.active .wstep-body{border-color:var(--amber);box-shadow:0 8px 40px rgba(200,119,42,0.1);transform:translateX(8px)}
+.wstep-tool{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.25em;color:var(--amber);text-transform:uppercase;margin-bottom:0.5rem}
+.wstep-title{font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--ink);margin-bottom:0.75rem}
+.wstep-desc{font-size:0.9rem;color:var(--muted);line-height:1.7;max-height:0;overflow:hidden;transition:max-height 0.5s ease,opacity 0.4s}
+.wstep.active .wstep-desc{max-height:200px}
+.wstep-finding{margin-top:1rem;padding:0.9rem 1.2rem;background:rgba(200,119,42,0.07);border-left:2px solid var(--amber);font-size:0.85rem;color:var(--ink2);font-style:italic;max-height:0;overflow:hidden;transition:max-height 0.5s ease 0.1s,opacity 0.4s}
+.wstep.active .wstep-finding{max-height:100px}
+.wstep-toggle{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--amber);margin-top:0.75rem;display:flex;align-items:center;gap:0.5rem}
+.toggle-icon{display:inline-block;transition:transform 0.3s;font-size:0.8rem}
+.wstep.active .toggle-icon{transform:rotate(45deg)}
+
+/* POSITIONING STATEMENT */
+.pos-band{background:var(--ink);padding:8rem 2rem;position:relative;overflow:hidden;text-align:center}
+.pos-band::before{content:'';position:absolute;width:800px;height:800px;border-radius:50%;background:radial-gradient(circle,rgba(200,119,42,0.1),transparent 60%);top:50%;left:50%;transform:translate(-50%,-50%)}
+.pos-eyebrow{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.35em;color:var(--amber);text-transform:uppercase;margin-bottom:2rem;position:relative;z-index:2}
+.pos-statement{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,4vw,3.2rem);color:var(--cream);line-height:1.3;max-width:800px;margin:0 auto 2rem;position:relative;z-index:2}
+.pos-statement em{color:var(--amber);font-style:italic}
+.pos-divider{width:60px;height:1px;background:var(--amber);margin:2rem auto;position:relative;z-index:2}
+.pos-sub{font-size:0.9rem;color:rgba(122,106,90,0.7);position:relative;z-index:2;font-style:italic;max-width:500px;margin:0 auto}
+
+/* ACTIONS */
+.actions-section{padding:7rem 0;background:var(--bg)}
+.actions-inner{max-width:960px;margin:0 auto;padding:0 2rem}
+.actions-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:3rem}
+.action-card{border:1px solid var(--warm);padding:2.5rem;position:relative;overflow:hidden;background:var(--card-bg);transition:all 0.4s;cursor:pointer}
+.action-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(200,119,42,0.06),transparent);opacity:0;transition:opacity 0.4s}
+.action-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--amber);transform:scaleX(0);transition:transform 0.4s;transform-origin:left}
+.action-card:hover{border-color:var(--amber);transform:translateY(-8px);box-shadow:0 20px 60px rgba(200,119,42,0.12)}
+.action-card:hover::before{opacity:1}
+.action-card:hover::after{transform:scaleX(1)}
+.action-bg-num{position:absolute;top:-10px;right:10px;font-family:'Playfair Display',serif;font-size:6rem;font-weight:700;color:rgba(200,119,42,0.06);line-height:1;pointer-events:none;transition:color 0.4s}
+.action-card:hover .action-bg-num{color:rgba(200,119,42,0.1)}
+.action-num{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.2em;color:var(--amber);margin-bottom:1rem}
+.action-title{font-family:'Playfair Display',serif;font-size:1.15rem;color:var(--ink);margin-bottom:0.75rem;line-height:1.3}
+.action-body{font-size:0.87rem;color:var(--muted);line-height:1.7}
+
+/* STOP BAND */
+.stop-band{background:#0f0505;padding:6rem 2rem;position:relative;overflow:hidden}
+.stop-band::before{content:'STOP';position:absolute;font-family:'Playfair Display',serif;font-size:clamp(8rem,20vw,18rem);font-weight:700;color:rgba(192,57,43,0.04);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap}
+.stop-inner{max-width:960px;margin:0 auto;display:grid;grid-template-columns:200px 1fr;gap:4rem;align-items:center;position:relative;z-index:2}
+.stop-icon{display:flex;align-items:center;justify-content:center}
+.stop-circle{width:140px;height:140px;border-radius:50%;border:2px solid var(--red);display:flex;align-items:center;justify-content:center;flex-direction:column;animation:pulse-red 3s ease-in-out infinite}
+@keyframes pulse-red{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,0)}50%{box-shadow:0 0 0 20px rgba(192,57,43,0)}}
+.stop-x{font-size:3rem;color:var(--red);line-height:1}
+.stop-word{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--red);text-transform:uppercase;margin-top:0.3rem}
+.stop-content .stop-label{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.3em;color:var(--red);text-transform:uppercase;margin-bottom:1.5rem}
+.stop-text{font-family:'Playfair Display',serif;font-size:clamp(1.1rem,2vw,1.5rem);color:var(--cream);line-height:1.6;font-style:italic;border-left:3px solid var(--red);padding-left:2rem}
+
+/* STRATEGIC BET */
+.bet-section{padding:8rem 2rem;background:var(--cream)}
+.bet-inner{max-width:960px;margin:0 auto}
+.bet-layout{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center}
+.bet-text{font-family:'Playfair Display',serif;font-size:clamp(1.2rem,2.2vw,1.7rem);color:var(--ink);line-height:1.6}
+.bet-text strong{color:var(--amber)}
+.bet-highlight{margin-top:2rem;padding:2rem;background:rgba(200,119,42,0.08);border:1px solid rgba(200,119,42,0.2);font-size:0.9rem;color:var(--ink2);line-height:1.7;font-style:italic}
+.bet-visual{position:relative;height:300px}
+.bet-circle{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;transition:all 0.4s;cursor:pointer}
+.bc1{width:160px;height:160px;background:var(--ink);color:rgba(200,119,42,0.7);top:20px;left:20px;line-height:1.4}
+.bc1:hover{transform:scale(1.05);box-shadow:0 0 40px rgba(26,18,40,0.3)}
+.bc2{width:140px;height:140px;background:var(--amber);color:var(--ink);top:60px;left:120px;font-weight:500;z-index:2;line-height:1.4}
+.bc2:hover{transform:scale(1.08);box-shadow:0 0 40px rgba(200,119,42,0.4)}
+.bc3{width:130px;height:130px;background:var(--warm);color:var(--ink2);top:10px;left:220px;line-height:1.4}
+.bc3:hover{transform:scale(1.05)}
+.bc-label{font-size:0.58rem;line-height:1.5;padding:0.5rem}
+
+/* TIMELINE */
+.timeline-band{background:var(--ink);padding:6rem 2rem}
+.timeline-inner{max-width:960px;margin:0 auto}
+.tl-title{font-family:'Playfair Display',serif;font-size:clamp(1.6rem,3vw,2.4rem);color:var(--cream);margin-bottom:3rem;text-align:center}
+.timeline{display:flex;gap:0;position:relative}
+.timeline::before{content:'';position:absolute;top:24px;left:0;right:0;height:1px;background:linear-gradient(to right,transparent,var(--amber),transparent)}
+.tl-item{flex:1;text-align:center;padding-top:0}
+.tl-dot{width:12px;height:12px;background:var(--amber);border-radius:50%;margin:18px auto 1.5rem;position:relative;z-index:2;transition:all 0.3s;cursor:pointer}
+.tl-dot:hover{transform:scale(2);box-shadow:0 0 20px rgba(200,119,42,0.6)}
+.tl-step{font-family:'DM Mono',monospace;font-size:0.6rem;letter-spacing:0.15em;color:var(--amber);text-transform:uppercase;margin-bottom:0.5rem}
+.tl-name{font-family:'Playfair Display',serif;font-size:0.9rem;color:var(--cream);margin-bottom:0.5rem;line-height:1.3}
+.tl-tool{font-family:'DM Mono',monospace;font-size:0.6rem;color:rgba(122,106,90,0.7);letter-spacing:0.1em}
+
+/* FOOTER */
+footer{background:var(--ink);padding:4rem 2rem;text-align:center;border-top:1px solid rgba(200,119,42,0.1)}
+.footer-name{font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--cream);margin-bottom:0.5rem}
+.footer-meta{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--muted);letter-spacing:0.15em;margin-bottom:2rem}
+.tool-pills{display:flex;justify-content:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:2rem}
+.tool-pill{font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.15em;color:var(--amber);border:1px solid rgba(200,119,42,0.3);padding:0.4rem 1rem;border-radius:20px;transition:all 0.3s}
+.tool-pill:hover{background:rgba(200,119,42,0.1);border-color:var(--amber)}
+.footer-line{width:40px;height:1px;background:rgba(200,119,42,0.3);margin:0 auto}
+
+/* COUNTER */
+.counter{display:inline-block}
+
+@media(max-width:768px){
+  .problem-inner{grid-template-columns:1fr}
+  .actions-grid{grid-template-columns:1fr}
+  .bet-layout{grid-template-columns:1fr}
+  .bet-visual{display:none}
+  .stop-inner{grid-template-columns:1fr;gap:2rem}
+  .stop-icon{display:none}
+  .timeline{flex-direction:column;gap:1.5rem}
+  .timeline::before{display:none}
+  .nav-links{display:none}
+  body{cursor:auto}
+  .cursor,.cursor-ring{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="progress-bar" id="progressBar"></div>
+
+<nav id="navbar">
+  <div class="nav-logo">Sleepy Owl · Brand Audit</div>
+  <div class="nav-links">
+    <a href="#workflow">Workflow</a>
+    <a href="#output">Positioning</a>
+    <a href="#actions">Actions</a>
+    <a href="#bet">Strategy</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+  <div class="particles" id="particles"></div>
+
+  <div class="hero-eyebrow">AI · Brand Strategy · Case Study</div>
+
+  <div class="hero-owl-wrap" id="owlWrap">
+    <div class="owl-ring"></div>
+    <div class="owl-ring2"></div>
+    <!-- Owl SVG — pupils have ids for JS eye tracking -->
+    <svg id="owlSvg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="60" cy="60" r="56" fill="#2d1f12"/>
+      <ellipse cx="60" cy="68" rx="28" ry="34" fill="#c8772a"/>
+      <ellipse cx="60" cy="76" rx="16" ry="22" fill="#f5e0c0"/>
+      <ellipse cx="42" cy="72" rx="12" ry="22" fill="#b56520" transform="rotate(-12 42 72)"/>
+      <ellipse cx="78" cy="72" rx="12" ry="22" fill="#b56520" transform="rotate(12 78 72)"/>
+      <polygon points="50,38 46,28 54,34" fill="#c8772a"/>
+      <polygon points="70,38 66,34 74,28" fill="#c8772a"/>
+      <!-- Eye whites -->
+      <circle cx="48" cy="54" r="9" fill="#f5e0c0"/>
+      <circle cx="72" cy="54" r="9" fill="#f5e0c0"/>
+      <!-- Irises (dark base) -->
+      <circle cx="48" cy="54" r="5.5" fill="#1a1228"/>
+      <circle cx="72" cy="54" r="5.5" fill="#1a1228"/>
+      <!-- Pupils — tracked via JS translateX/Y -->
+      <circle id="owl-pupil-left"  cx="48" cy="54" r="3.2" fill="#0d0a14"/>
+      <circle id="owl-pupil-right" cx="72" cy="54" r="3.2" fill="#0d0a14"/>
+      <!-- Specular highlights — also move with pupils -->
+      <circle id="owl-spec-left"  cx="50" cy="52" r="1.2" fill="#fff" opacity="0.9"/>
+      <circle id="owl-spec-right" cx="74" cy="52" r="1.2" fill="#fff" opacity="0.9"/>
+      <polygon points="60,62 55,68 65,68" fill="#e8a830"/>
+      <circle cx="60" cy="60" r="56" fill="none" stroke="#c8772a" stroke-width="1.5" opacity="0.5"/>
+    </svg>
+  </div>
+
+  <h1 class="hero-title">Sleepy Owl is winning the distribution game.<br>It's <em>slowly losing</em> the identity game.</h1>
+  <p class="hero-sub">A 4-step AI-powered brand audit by Tanna Shyamal Kumar</p>
+
+  <div class="hero-cta">
+    <a href="#workflow" class="btn btn-primary">Explore the Audit</a>
+    <a href="#output" class="btn btn-secondary">See the Recommendation</a>
+  </div>
+
+  <!-- "2 days to build" stat removed; remaining 3 stats kept -->
+  <div class="hero-stats">
+    <div class="stat">
+      <span class="stat-num counter" data-target="4">0</span>
+      <span class="stat-label">AI Tools</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num counter" data-target="5">0</span>
+      <span class="stat-label">Gaps Found</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num counter" data-target="3">0</span>
+      <span class="stat-label">Recommendations</span>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section class="problem-band">
+  <div class="problem-inner">
+    <div class="reveal-left">
+      <p class="problem-quote">"Brand research is slow, scattered, and rarely produces a clear recommendation. I designed a workflow to fix that — four AI tools in sequence, each with a distinct job."</p>
+    </div>
+    <div class="problem-points reveal-right">
+      <div class="problem-point">
+        <div class="point-dot"></div>
+        <div class="point-text"><strong>The problem:</strong> Strategic brand insights take weeks and still lack depth.</div>
+      </div>
+      <div class="problem-point">
+        <div class="point-dot"></div>
+        <div class="point-text"><strong>The hypothesis:</strong> Each AI tool has a distinct cognitive strength — use them in sequence, not interchangeably.</div>
+      </div>
+      <div class="problem-point">
+        <div class="point-dot"></div>
+        <div class="point-text"><strong>The outcome:</strong> A complete repositioning recommendation for Sleepy Owl Coffee, produced in under 2 days.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WORKFLOW -->
+<section class="workflow-section" id="workflow">
+  <div class="workflow-inner">
+    <div class="reveal">
+      <div class="section-label">The Workflow</div>
+      <h2 class="section-title">Four tools. Four distinct jobs.<br>One coherent output.</h2>
+    </div>
+
+    <div class="workflow-steps">
+      <div class="wstep reveal" data-step="0">
+        <div class="wstep-num">1</div>
+        <div class="wstep-body">
+          <div class="wstep-tool">Claude · Positioning Audit</div>
+          <div class="wstep-title">Map the brand's current territory</div>
+          <div class="wstep-desc">Audited Sleepy Owl's core brand idea, target audience, tone of voice, and visual identity signals. Asked Claude to think like a senior brand strategist and identify structural vulnerabilities — not surface observations.</div>
+          <div class="wstep-finding">"Simply good coffee" is a promise, not a point of view. The brand risks becoming a prettier Nescafé as it scales into FMCG distribution.</div>
+          <div class="wstep-toggle">Click to expand <span class="toggle-icon">+</span></div>
+        </div>
+      </div>
+
+      <div class="wstep reveal" data-step="1">
+        <div class="wstep-num">2</div>
+        <div class="wstep-body">
+          <div class="wstep-tool">Perplexity · Competitive Intelligence</div>
+          <div class="wstep-title">Understand who's eating their lunch</div>
+          <div class="wstep-desc">Used Perplexity for live, current research on Blue Tokai, Third Wave Coffee, and the broader D2C coffee market. Perplexity's strength is recency — it surfaces what's actually happening now, not what was true in training data.</div>
+          <div class="wstep-finding">Blue Tokai owns the Indian origin provenance story — single-estate, farm-to-cup, named farmers. Sleepy Owl has the same beans from Chikmagalur and barely mentions them.</div>
+          <div class="wstep-toggle">Click to expand <span class="toggle-icon">+</span></div>
+        </div>
+      </div>
+
+      <div class="wstep reveal" data-step="2">
+        <div class="wstep-num">3</div>
+        <div class="wstep-body">
+          <div class="wstep-tool">NotebookLM · Cross-Source Synthesis</div>
+          <div class="wstep-title">Find what connects everything</div>
+          <div class="wstep-desc">Uploaded both Claude and Perplexity outputs as separate sources. Asked NotebookLM to identify the three most critical insights and the single biggest missed opportunity. NotebookLM excels at synthesis — finding the thread across multiple documents.</div>
+          <div class="wstep-finding">The single biggest opportunity: Sleepy Owl is sitting on a world-class Indian coffee provenance story and has left it almost entirely unclaimed.</div>
+          <div class="wstep-toggle">Click to expand <span class="toggle-icon">+</span></div>
+        </div>
+      </div>
+
+      <div class="wstep reveal" data-step="3">
+        <div class="wstep-num">4</div>
+        <div class="wstep-body">
+          <div class="wstep-tool">Claude · Strategic Recommendation</div>
+          <div class="wstep-title">Build the repositioning brief</div>
+          <div class="wstep-desc">Fed all three outputs back into Claude with a strategic brief: produce an opinionated repositioning recommendation with a new positioning statement, three specific actions, and one stop-doing directive. Constrained to 300 words to force sharpness.</div>
+          <div class="wstep-finding">Complete strategic output delivered — new positioning statement, full recommendations — in under 2 days from start to finish.</div>
+          <div class="wstep-toggle">Click to expand <span class="toggle-icon">+</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section class="timeline-band">
+  <div class="timeline-inner">
+    <div class="tl-title reveal">The workflow at a glance</div>
+    <div class="timeline reveal">
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-step">Step 01</div>
+        <div class="tl-name">Positioning Audit</div>
+        <div class="tl-tool">Claude</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-step">Step 02</div>
+        <div class="tl-name">Competitive Research</div>
+        <div class="tl-tool">Perplexity</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-step">Step 03</div>
+        <div class="tl-name">Cross Synthesis</div>
+        <div class="tl-tool">NotebookLM</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-step">Step 04</div>
+        <div class="tl-name">Recommendation</div>
+        <div class="tl-tool">Claude</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- POSITIONING OUTPUT -->
+<section class="pos-band" id="output">
+  <div class="pos-eyebrow reveal">The Output · New Positioning Statement</div>
+  <p class="pos-statement reveal">"India's coffee is world-class. Sleepy Owl is how you drink it — <em>without the ceremony.</em>"</p>
+  <div class="pos-divider reveal"></div>
+  <p class="pos-sub reveal">A pivot from how you get it to what it actually is.</p>
+</section>
+
+<!-- ACTIONS -->
+<section class="actions-section" id="actions">
+  <div class="actions-inner">
+    <div class="reveal">
+      <div class="section-label">Three Actions</div>
+      <h2 class="section-title">What Sleepy Owl should do next.</h2>
+    </div>
+    <div class="actions-grid">
+      <div class="action-card reveal">
+        <div class="action-bg-num">01</div>
+        <div class="action-num">01 · Own the story</div>
+        <div class="action-title">Claim the Indian origin narrative — loudly</div>
+        <div class="action-body">Name the estates. Show Chikmagalur. Run a campaign that reframes Indian-grown coffee from "export commodity" to "world-class ingredient hiding in plain sight." Blue Tokai talks about origins — Sleepy Owl needs to make it a movement, not a footnote.</div>
+      </div>
+      <div class="action-card reveal">
+        <div class="action-bg-num">02</div>
+        <div class="action-num">02 · Build ritual</div>
+        <div class="action-title">Build a ritual, not just a product</div>
+        <div class="action-body">Convenience is a distribution strategy, not a brand. Create the "Sleepy Owl morning" — a small, recognisable ritual your audience performs daily. That's the moat quick commerce cannot copy. Think packaging cues, timing language, habit-building — not marketing.</div>
+      </div>
+      <div class="action-card reveal">
+        <div class="action-bg-num">03</div>
+        <div class="action-num">03 · Ladder up</div>
+        <div class="action-title">Launch a premiumisation ladder</div>
+        <div class="action-body">Introduce a Reserve line — single-estate, named-farmer, limited drops. The Reserve line exists to retain customers ageing out of the "young professional" target and gives media and influencers something worth talking about.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STOP DOING -->
+<section class="stop-band">
+  <div class="stop-inner">
+    <div class="stop-icon reveal-left">
+      <div class="stop-circle">
+        <div class="stop-x">✕</div>
+        <div class="stop-word">Drop this</div>
+      </div>
+    </div>
+    <div class="stop-content reveal-right">
+      <div class="stop-label">Stop Doing This · Immediately</div>
+      <p class="stop-text">Stop letting "convenience" lead in any brand communication. It signals commodity, not craft. Every time Sleepy Owl says "grab and go," it sounds like a 7-Eleven. The product is genuinely good — lead with what's in the cup and where it came from, not how fast it arrives.</p>
+    </div>
+  </div>
+</section>
+
+<!-- STRATEGIC BET -->
+<section class="bet-section" id="bet">
+  <div class="bet-inner">
+    <div class="reveal">
+      <div class="section-label">The Strategic Bet</div>
+    </div>
+    <div class="bet-layout">
+      <div class="reveal-left">
+        <p class="bet-text">A pivot from <strong>how you get it</strong> to <strong>what it actually is.</strong> The brand that owns "India's great coffee, made easy" beats both the mass incumbents and the specialty snobs — but only if it commits to the provenance story with the same energy it once put into its D2C playbook.</p>
+        <div class="bet-highlight">"The Reserve line is the most important unlock. It gives the brand vertical range — something every durable consumer brand needs to grow with its customers rather than be abandoned by them."</div>
+      </div>
+      <div class="bet-visual reveal-right">
+        <div class="bet-circle bc1"><div class="bc-label">Mass incumbents<br>Nescafé · Bru</div></div>
+        <div class="bet-circle bc2"><div class="bc-label">Sleepy Owl<br>owns this</div></div>
+        <div class="bet-circle bc3"><div class="bc-label">Specialty<br>Blue Tokai</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-name">Tanna Shyamal Kumar</div>
+  <div class="footer-meta">AI-Powered Brand Audit Workflow · March 2026</div>
+  <div class="tool-pills">
+    <span class="tool-pill">Claude</span>
+    <span class="tool-pill">Perplexity</span>
+    <span class="tool-pill">NotebookLM</span>
+    <span class="tool-pill">ChatGPT</span>
+  </div>
+  <div class="footer-line"></div>
+</footer>
+
+<script>
+/* ─── CUSTOM CURSOR ─────────────────────────────────────────── */
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cursor.style.left = mx - 6 + 'px'; cursor.style.top = my - 6 + 'px'; });
+(function animRing() { rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12; ring.style.left = rx - 18 + 'px'; ring.style.top = ry - 18 + 'px'; requestAnimationFrame(animRing); })();
+
+document.querySelectorAll('a,button,.wstep,.action-card,.bet-circle,.tl-dot').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursor.classList.add('hover'); ring.classList.add('hover'); });
+  el.addEventListener('mouseleave', () => { cursor.classList.remove('hover'); ring.classList.remove('hover'); });
+});
+
+/* ─── OWL EYE TRACKING ──────────────────────────────────────── */
+const owlWrap      = document.getElementById('owlWrap');
+const owlSvg       = document.getElementById('owlSvg');
+const pupilLeft    = document.getElementById('owl-pupil-left');
+const pupilRight   = document.getElementById('owl-pupil-right');
+const specLeft     = document.getElementById('owl-spec-left');
+const specRight    = document.getElementById('owl-spec-right');
+
+// SVG eye centre coords (in SVG-space)
+const EYE_L = { cx: 48, cy: 54 };
+const EYE_R = { cx: 72, cy: 54 };
+const MAX_TRAVEL = 2.8; // max px the pupil can move inside iris (in SVG units)
+
+// Current animated positions
+let lx = 0, ly = 0, rx2 = 0, ry2 = 0;
+// Target positions
+let tlx = 0, tly = 0, trx = 0, try2 = 0;
+
+function updateEyeTarget(clientX, clientY) {
+  const rect = owlSvg.getBoundingClientRect();
+  if (!rect.width) return;
+
+  // SVG viewBox is 120x120, rendered into rect.width x rect.height
+  const scaleX = 120 / rect.width;
+  const scaleY = 120 / rect.height;
+
+  // Cursor position in SVG coordinate space
+  const cursorSvgX = (clientX - rect.left)  * scaleX;
+  const cursorSvgY = (clientY - rect.top)   * scaleY;
+
+  function constrainPupil(eye, cx, cy) {
+    const dx = cursorSvgX - cx;
+    const dy = cursorSvgY - cy;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist === 0) return { tx: 0, ty: 0 };
+    const clamped = Math.min(dist, MAX_TRAVEL * 18); // perspective distance limit
+    const factor = (MAX_TRAVEL / Math.max(dist, 0.001)) * Math.min(1, clamped / (MAX_TRAVEL * 18));
+    return {
+      tx: dx * factor * Math.min(dist, MAX_TRAVEL) / (MAX_TRAVEL),
+      ty: dy * factor * Math.min(dist, MAX_TRAVEL) / (MAX_TRAVEL)
+    };
+  }
+
+  const l = constrainPupil(EYE_L, EYE_L.cx, EYE_L.cy);
+  const r = constrainPupil(EYE_R, EYE_R.cx, EYE_R.cy);
+
+  // Clamp to MAX_TRAVEL radius
+  function clampToRadius(dx, dy, max) {
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d <= max) return { x: dx, y: dy };
+    return { x: (dx / d) * max, y: (dy / d) * max };
+  }
+
+  const rawDx_L = (cursorSvgX - EYE_L.cx) * 0.08;
+  const rawDy_L = (cursorSvgY - EYE_L.cy) * 0.08;
+  const rawDx_R = (cursorSvgX - EYE_R.cx) * 0.08;
+  const rawDy_R = (cursorSvgY - EYE_R.cy) * 0.08;
+
+  const cL = clampToRadius(rawDx_L, rawDy_L, MAX_TRAVEL);
+  const cR = clampToRadius(rawDx_R, rawDy_R, MAX_TRAVEL);
+
+  tlx = cL.x; tly = cL.y;
+  trx = cR.x; try2 = cR.y;
+}
+
+document.addEventListener('mousemove', e => updateEyeTarget(e.clientX, e.clientY));
+
+// Smooth lerp loop for silky eye movement
+const LERP = 0.13;
+(function animEyes() {
+  lx  += (tlx  - lx)  * LERP;
+  ly  += (tly  - ly)  * LERP;
+  rx2 += (trx  - rx2) * LERP;
+  ry2 += (try2 - ry2) * LERP;
+
+  pupilLeft.setAttribute('transform',  `translate(${lx.toFixed(3)},${ly.toFixed(3)})`);
+  pupilRight.setAttribute('transform', `translate(${rx2.toFixed(3)},${ry2.toFixed(3)})`);
+  specLeft.setAttribute('transform',   `translate(${lx.toFixed(3)},${ly.toFixed(3)})`);
+  specRight.setAttribute('transform',  `translate(${rx2.toFixed(3)},${ry2.toFixed(3)})`);
+
+  requestAnimationFrame(animEyes);
+})();
+
+/* ─── PROGRESS BAR ──────────────────────────────────────────── */
+window.addEventListener('scroll', () => {
+  const pct = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 80);
+});
+
+/* ─── PARTICLES ─────────────────────────────────────────────── */
+const pCont = document.getElementById('particles');
+for (let i = 0; i < 20; i++) {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  p.style.cssText = `left:${Math.random()*100}%;width:${Math.random()*3+1}px;height:${Math.random()*3+1}px;animation-duration:${Math.random()*15+10}s;animation-delay:${Math.random()*10}s`;
+  pCont.appendChild(p);
+}
+
+/* ─── SCROLL REVEAL ─────────────────────────────────────────── */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('active'); });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(el => observer.observe(el));
+
+/* ─── WORKFLOW ACCORDION ─────────────────────────────────────── */
+document.querySelectorAll('.wstep').forEach(step => {
+  step.addEventListener('click', () => {
+    const isActive = step.classList.contains('active');
+    document.querySelectorAll('.wstep').forEach(s => s.classList.remove('active'));
+    if (!isActive) step.classList.add('active');
+  });
+});
+setTimeout(() => document.querySelectorAll('.wstep')[0]?.classList.add('active'), 800);
+
+/* ─── COUNTER ANIMATION ──────────────────────────────────────── */
+function animCounter(el) {
+  const target = parseInt(el.dataset.target);
+  const dur = 1500;
+  const step = dur / target;
+  let cur = 0;
+  const timer = setInterval(() => { cur++; el.textContent = cur; if (cur >= target) clearInterval(timer); }, step);
+}
+const counterObs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { animCounter(e.target); counterObs.unobserve(e.target); } });
+}, { threshold: 0.5 });
+document.querySelectorAll('.counter').forEach(el => counterObs.observe(el));
+
+/* ─── SMOOTH NAV SCROLL ──────────────────────────────────────── */
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const t = document.querySelector(a.getAttribute('href'));
+    if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+</script>
+</body>
+</html>
